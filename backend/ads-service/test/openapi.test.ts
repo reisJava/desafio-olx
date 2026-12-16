@@ -58,9 +58,20 @@ describe('Documentação OpenAPI (Swagger)', () => {
       expect(body().properties.images).toMatchObject({ type: 'array', minItems: 1 });
     });
 
-    it('respostas: 201, 400 e 415', () => {
-      expect(Object.keys(spec.paths['/v1/ads'].post.responses).sort()).toEqual(['201', '400', '415']);
+    it('respostas: 201, 400, 401 e 415', () => {
+      expect(Object.keys(spec.paths['/v1/ads'].post.responses).sort()).toEqual(['201', '400', '401', '415']);
     });
+
+    it('exige token Bearer', () => {
+      expect(spec.components.securitySchemes.bearer).toMatchObject({ type: 'http', scheme: 'bearer' });
+      expect(spec.components.securitySchemes.bearer.bearerFormat).toBeUndefined();
+      expect(spec.paths['/v1/ads'].post.security).toEqual([{ bearer: [] }]);
+    });
+  });
+
+  it('leituras não pedem token', () => {
+    expect(spec.paths['/v1/ads'].get.security).toBeUndefined();
+    expect(spec.paths['/v1/ads/{id}'].get.security).toBeUndefined();
   });
 
   it('GET /v1/ads documenta os filtros, com status padrão "approved" explicado', () => {

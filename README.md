@@ -26,7 +26,8 @@ Em cerca de 30 s o worker modera os anúncios do seed e eles aparecem na listage
 curl "http://localhost:3000/v1/ads?category=veiculos&pageSize=5"
 
 # Um anúncio que será reprovado (contato no texto):
-curl -X POST http://localhost:3000/v1/ads -H 'Content-Type: application/json' -d '{
+# Publicar exige o token Bearer (no compose, o padrão é dev-token; troque com API_TOKEN):
+curl -X POST http://localhost:3000/v1/ads -H 'Authorization: Bearer dev-token' -H 'Content-Type: application/json' -d '{
   "title": "Celular usado, chama no whatsapp",
   "description": "Bom estado", "price": 500, "category": "eletronicos",
   "images": ["https://picsum.photos/seed/cel/600/400"]}'
@@ -36,7 +37,7 @@ curl http://localhost:3000/v1/ads/<id>
 # -> {"status": "rejected", "rejectionReason": "contact_info_not_allowed", …}
 ```
 
-Também dá para testar pelo **Swagger**, em http://localhost:3000/docs ("Try it out" em cada rota), ou pelos 21 cenários de [`scenarios.http`](./backend/ads-service/scenarios.http) (VS Code com REST Client, ou IntelliJ).
+Também dá para testar pelo **Swagger**, em http://localhost:3000/docs ("Try it out" em cada rota), ou pelos 22 cenários de [`scenarios.http`](./backend/ads-service/scenarios.http) (VS Code com REST Client, ou IntelliJ).
 
 Para parar: `docker compose down`. Para apagar também os dados: `docker compose down -v`.
 
@@ -71,7 +72,7 @@ cd backend/ads-service
 docker compose up -d db moderation
 npm install        # também gera o Prisma Client
 npm run migrate    # aplica as migrations (prisma migrate deploy)
-npm run dev        # nest start --watch
+API_TOKEN=dev-token npm run dev   # nest start --watch; sem API_TOKEN a API não sobe
 npm run seed       # opcional
 ```
 
@@ -113,6 +114,7 @@ Guia completo de organização e convenções: [`AGENTS.md`](./AGENTS.md).
 | Variável | Padrão | Descrição |
 | --- | --- | --- |
 | `PORT` | `3000` | Porta HTTP. |
+| `API_TOKEN` | (obrigatória; `dev-token` no compose) | Token Bearer exigido para publicar (`POST /v1/ads`). Sem ela a API não sobe. |
 | `DATABASE_URL` | `postgres://ads:ads@localhost:5433/ads` | Postgres. |
 | `MODERATION_URL` | `http://localhost:8787` | Serviço de moderação. |
 | `MODERATION_TIMEOUT_MS` | `5000` | Timeout por chamada. |

@@ -36,6 +36,9 @@ src/
   openapi.ts              # monta o Swagger (/docs, /docs-json)
   config.ts               # única leitura de process.env (fora scripts/ e prisma.config.ts)
   health.controller.ts
+  auth/
+    auth.module.ts        # fornece o API_TOKEN (do config) e o guard; falha ao subir se o token estiver vazio
+    bearer-auth.guard.ts  # Authorization: Bearer <token>, comparado em tempo constante; 401 unauthorized
   common/
     validation.pipe.ts    # roda um validate*() e devolve 400 validation_error
     http-exception.filter.ts  # todo erro sai como { "error": "<codigo>" }

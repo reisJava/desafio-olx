@@ -3,6 +3,7 @@
 ### Pré-requisito: docker compose up -d --build (e, opcional, docker compose run --rm seed)
 
 @base = http://localhost:3000
+@token = dev-token
 
 ### 1. Saúde da API (checa o banco)
 GET {{base}}/health
@@ -23,6 +24,7 @@ GET {{base}}/v1/ads?page=999
 ### Consulte o detalhe uns 2 segundos depois: deve virar "approved"
 # @name criarAprovado
 POST {{base}}/v1/ads
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -39,6 +41,7 @@ GET {{base}}/v1/ads/{{criarAprovado.response.body.id}}
 ### 7. Reprovado por contato no texto: depois vira "rejected" / contact_info_not_allowed
 # @name criarContato
 POST {{base}}/v1/ads
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -55,6 +58,7 @@ GET {{base}}/v1/ads/{{criarContato.response.body.id}}
 ### 8. Reprovado por item proibido: "rejected" / prohibited_item
 # @name criarProibido
 POST {{base}}/v1/ads
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -71,6 +75,7 @@ GET {{base}}/v1/ads/{{criarProibido.response.body.id}}
 ### 9. Reprovado por preço fora da faixa da categoria (imóveis: mínimo R$ 10.000): price_out_of_range
 # @name criarPreco
 POST {{base}}/v1/ads
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -92,6 +97,7 @@ GET {{base}}/v1/ads?status=pending
 
 ### 12. Validação: todos os campos inválidos de uma vez (400 validation_error)
 POST {{base}}/v1/ads
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -104,6 +110,7 @@ Content-Type: application/json
 
 ### 13. Título só com tamanho por causa de espaços: 400 (o título é medido sem os espaços das pontas)
 POST {{base}}/v1/ads
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -116,6 +123,7 @@ Content-Type: application/json
 
 ### 14. Preço zero e sem imagens: 400
 POST {{base}}/v1/ads
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -128,6 +136,7 @@ Content-Type: application/json
 
 ### 15. Preço com mais de 2 casas decimais: 400
 POST {{base}}/v1/ads
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -140,12 +149,14 @@ Content-Type: application/json
 
 ### 16. JSON malformado: 400 invalid_request
 POST {{base}}/v1/ads
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { isso não é json
 
 ### 17. Corpo que não é JSON: 415 unsupported_media_type
 POST {{base}}/v1/ads
+Authorization: Bearer {{token}}
 Content-Type: text/plain
 
 oi
@@ -161,3 +172,15 @@ GET {{base}}/v1/ads/nao-e-um-uuid
 
 ### 21. Rota inexistente: 404 no mesmo formato de erro
 GET {{base}}/v2/qualquer-coisa
+
+### 22. Publicar sem token: 401 unauthorized (listagem e detalhe continuam públicos)
+POST {{base}}/v1/ads
+Content-Type: application/json
+
+{
+  "title": "Bicicleta aro 29 Shimano",
+  "description": "Sem token não publica.",
+  "price": 100,
+  "category": "esportes",
+  "images": ["https://picsum.photos/seed/bike/600/400"]
+}

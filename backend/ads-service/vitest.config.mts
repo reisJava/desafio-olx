@@ -7,7 +7,7 @@ export default defineConfig({
   plugins: [swc.vite({ module: { type: 'es6' } })],
   test: {
     globalSetup: ['test/global-setup.ts'],
-    env: { DATABASE_URL: process.env.TEST_DATABASE_URL },
+    env: { DATABASE_URL: process.env.TEST_DATABASE_URL, API_TOKEN: 'test-token' },
     fileParallelism: false,
   },
 });

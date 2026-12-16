@@ -1,6 +1,7 @@
-import { Body, Controller, Get, Param, Post, Query, Res } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, Res, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { FastifyReply } from 'fastify';
+import { BearerAuthGuard } from '../auth/bearer-auth.guard';
 import { ValidationPipe } from '../common/validation.pipe';
 import {
   type AdPageResponse,
@@ -21,6 +22,7 @@ export class AdsController {
   constructor(private readonly ads: AdsService) {}
 
   @Post()
+  @UseGuards(BearerAuthGuard)
   @ApiCreateAd()
   async create(
     @Body(new ValidationPipe(validateNewAd)) input: CreateAdRequest,

@@ -8,6 +8,7 @@ services:
     environment:
       DATABASE_URL: postgres://ads:ads@db:5432/ads
       MODERATION_URL: http://moderation:8787
+      API_TOKEN: ${API_TOKEN:-dev-token}
     depends_on:
       db:
         condition: service_healthy

@@ -10,6 +10,7 @@ function int(name: string, fallback: number): number {
 
 export const config = {
   port: int('PORT', 3000),
+  apiToken: process.env.API_TOKEN ?? '',
   databaseUrl: process.env.DATABASE_URL ?? 'postgres://ads:ads@localhost:5433/ads',
   moderation: {
     baseUrl: process.env.MODERATION_URL ?? 'http://localhost:8787',

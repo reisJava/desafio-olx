@@ -2,6 +2,8 @@
 
 Base URL local: `http://localhost:3000`. Corpos e respostas em JSON.
 
+**Autenticação:** publicar (`POST /v1/ads`) exige `Authorization: Bearer <API_TOKEN>`. No `docker compose`, o token padrão é `dev-token` (troque com a variável `API_TOKEN`). Listagem, detalhe e `/health` são públicos.
+
 > **Swagger:** http://localhost:3000/docs (OpenAPI em `/docs-json`). Ele é gerado das mesmas regras Zod que a API aplica, então é a referência mais confiável para os campos. Este arquivo explica o fluxo e as decisões em prosa.
 
 ## Ciclo de vida de um anúncio
@@ -34,7 +36,7 @@ A moderação é **assíncrona**: o `POST` responde na hora com `status: "pendin
 Cria um anúncio e o coloca na fila de moderação.
 
 ```bash
-curl -X POST http://localhost:3000/v1/ads -H 'Content-Type: application/json' -d '{
+curl -X POST http://localhost:3000/v1/ads -H 'Authorization: Bearer dev-token' -H 'Content-Type: application/json' -d '{
   "title": "Bicicleta aro 29 Shimano",
   "description": "Freio a disco, 21 marchas.",
   "price": 1250,
@@ -58,6 +60,8 @@ curl -X POST http://localhost:3000/v1/ads -H 'Content-Type: application/json' -d
 ```
 
 ou `invalid_request` para um corpo que não é JSON válido.
+
+**`401`**: `{ "error": "unauthorized" }`, com o header `WWW-Authenticate: Bearer`, quando o token falta, está errado ou vem em outro esquema. A autenticação é checada antes da validação.
 
 ## `GET /v1/ads`
 

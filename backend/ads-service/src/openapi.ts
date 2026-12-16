@@ -10,6 +10,7 @@ export function setupOpenApi(app: NestFastifyApplication): void {
         'automática antes de ser publicado: `pending` → `approved` | `rejected` | `failed`.',
     )
     .setVersion('1.0')
+    .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: undefined, description: 'Exigido só para publicar anúncios.' }, 'bearer')
     .build();
 
   const document = SwaggerModule.createDocument(app, config);

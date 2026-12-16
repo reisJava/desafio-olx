@@ -1,5 +1,5 @@
 import { applyDecorators } from '@nestjs/common';
-import { ApiBody, ApiOperation, ApiParam, ApiQuery, ApiResponse } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiParam, ApiQuery, ApiResponse } from '@nestjs/swagger';
 import { z } from 'zod';
 import { listQuerySchema, newAdSchema } from './validation';
 
@@ -110,7 +110,9 @@ export const ApiCreateAd = () =>
       schema: ref('Ad'),
       headers: { Location: { description: 'URL do anúncio criado.', schema: { type: 'string' } } },
     }),
+    ApiBearerAuth('bearer'),
     ApiResponse({ status: 400, description: 'Dados inválidos: um item em `details` por campo.', schema: ref('ValidationError') }),
+    ApiResponse({ status: 401, description: 'Token ausente ou inválido (`Authorization: Bearer <token>`).', schema: ref('Error') }),
     ApiResponse({ status: 415, description: 'O corpo não é JSON.', schema: ref('Error') }),
   );
 

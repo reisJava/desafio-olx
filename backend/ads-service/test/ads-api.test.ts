@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AdsRepository } from '../src/ads/ads.repository';
 import { AppModule } from '../src/app.module';
+import { config } from '../src/config';
 import { configureApp } from '../src/configure-app';
 import type { ModerationClient, ModerationResult } from '../src/moderation/moderation.client';
 import { ModerationService } from '../src/moderation/moderation.service';
@@ -27,8 +28,14 @@ beforeAll(async () => {
 });
 afterAll(() => app.close());
 
-const post = (payload: object | string, contentType = 'application/json') =>
-  app.inject({ method: 'POST', url: '/v1/ads', headers: { 'content-type': contentType }, payload });
+const AUTH = `Bearer ${config.apiToken}`;
+const post = (payload: object | string, contentType = 'application/json', authorization: string | null = AUTH) =>
+  app.inject({
+    method: 'POST',
+    url: '/v1/ads',
+    headers: { 'content-type': contentType, ...(authorization === null ? {} : { authorization }) },
+    payload,
+  });
 const get = (url: string) => app.inject({ method: 'GET', url });
 const titles = (res: { json(): { data: { title: string }[] } }) => res.json().data.map((a) => a.title);
 
@@ -81,6 +88,39 @@ describe('POST /v1/ads: publicar um anúncio', () => {
     const res = await post('hello', 'text/plain');
     expect(res.statusCode).toBe(415);
     expect(res.json().error).toBe('unsupported_media_type');
+  });
+});
+
+describe('Autenticação Bearer: só quem tem o token publica', () => {
+  async function expectUnauthorized(authorization: string | null) {
+    const res = await post(validAd, 'application/json', authorization);
+    expect(res.statusCode).toBe(401);
+    expect(res.json()).toEqual({ error: 'unauthorized' });
+    expect(res.headers['www-authenticate']).toBe('Bearer');
+    expect(await prisma.ad.count()).toBe(0);
+  }
+
+  it('sem o header Authorization: 401 e nada é gravado', () => expectUnauthorized(null));
+
+  it('token errado: 401', () => expectUnauthorized('Bearer token-errado'));
+
+  it('token certo com outro esquema (Basic): 401', () => expectUnauthorized(`Basic ${config.apiToken}`));
+
+  it('"Bearer" sem token: 401', () => expectUnauthorized('Bearer '));
+
+  it('o esquema não diferencia maiúsculas (RFC 7235)', async () => {
+    expect((await post(validAd, 'application/json', `bearer ${config.apiToken}`)).statusCode).toBe(201);
+  });
+
+  it('a autenticação vem antes da validação: sem token, dados inválidos também dão 401', async () => {
+    expect((await post({ title: 'curto' }, 'application/json', null)).statusCode).toBe(401);
+  });
+
+  it('listagem, detalhe e health continuam públicos', async () => {
+    const { id } = (await post(validAd)).json();
+    expect((await get('/v1/ads')).statusCode).toBe(200);
+    expect((await get(`/v1/ads/${id}`)).statusCode).toBe(200);
+    expect((await get('/health')).statusCode).toBe(200);
   });
 });
 
