@@ -1,0 +1,1 @@
+CREATE DATABASE ads_test OWNER ads;

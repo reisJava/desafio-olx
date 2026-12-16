@@ -1,0 +1,47 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+  importFileExtension = ""
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum AdStatus {
+  pending
+  approved
+  rejected
+  failed
+
+  @@map("ad_status")
+}
+
+/// Anúncio. `id` (bigserial) é a chave interna, usada em consultas, ordenação e na fila de
+/// moderação; `externalId` (UUID) é o único id exposto pela API. A tabela também é a fila de
+/// moderação: o worker reserva anúncios pendentes cujo `nextAttemptAt` já passou, e a reserva
+/// empurra o `nextAttemptAt` para a frente, então um anúncio preso a um worker que morreu
+/// volta para a fila sozinho.
+model Ad {
+  id                 BigInt   @id @default(autoincrement())
+  externalId         String   @unique @default(dbgenerated("gen_random_uuid()")) @map("external_id") @db.Uuid
+  title              String
+  description        String
+  price              Decimal  @db.Decimal(12, 2)
+  category           String
+  images             String[]
+  status             AdStatus @default(pending)
+  rejectionReason    String?  @map("rejection_reason")
+
+  moderationAttempts Int      @default(0) @map("moderation_attempts")
+  nextAttemptAt      DateTime @default(now()) @map("next_attempt_at") @db.Timestamptz
+  lastError          String?  @map("last_error")
+
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([status, category, createdAt(sort: Desc), id(sort: Desc)], map: "ads_listing_idx")
+  @@index([status, createdAt(sort: Desc), id(sort: Desc)], map: "ads_status_created_idx")
+  @@map("ads")
+}

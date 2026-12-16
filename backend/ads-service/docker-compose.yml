@@ -1,0 +1,53 @@
+services:
+  api:
+    build: .
+    image: ads-service:local
+    init: true
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgres://ads:ads@db:5432/ads
+      MODERATION_URL: http://moderation:8787
+    depends_on:
+      db:
+        condition: service_healthy
+      moderation:
+        condition: service_healthy
+
+  seed:
+    profiles: ["seed"]
+    image: ads-service:local
+    command: ["node", "dist/scripts/seed.js"]
+    environment:
+      DATABASE_URL: postgres://ads:ads@db:5432/ads
+      SEED_FILE: /seed/ads.json
+    volumes:
+      - ../api-mock/seed/ads.json:/seed/ads.json:ro
+    depends_on:
+      api:
+        condition: service_healthy
+
+  db:
+    image: postgres:17-alpine
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: ads
+      POSTGRES_PASSWORD: ads
+      POSTGRES_DB: ads
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ads -d ads"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  moderation:
+    build: ../api-mock
+    ports:
+      - "8787:8787"
+
+volumes:
+  pgdata:
